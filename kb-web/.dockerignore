@@ -1,0 +1,20 @@
+node_modules
+dist
+*.local
+.DS_Store
+.env.development
+.env.*.local
+
+# 构建产物与缓存
+.vite
+*.tsbuildinfo
+
+# Claude 工作目录
+.claude
+
+# Git / CI
+.git
+.gitignore
+
+# 文档（不进镜像）
+docs

@@ -1,0 +1,40 @@
+# 防止把本地真实配置（含外接服务 API key）烤进镜像。
+# 运行时由 docker-compose.yml 把 ./conf 挂载进 /app/conf 覆盖，镜像只需 example 兜底。
+conf/config-dev.json
+conf/config-*.json
+!conf/config-dev.example.json
+.env
+.env.*
+
+# obf 码表（运行期生成，不进镜像）
+pkg/obf/vocab.bin
+
+# Python 缓存 / 产物
+**/__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# 日志 / 运行时产物
+*.log
+logs/
+
+# Git / 编辑器 / 系统
+.git
+.gitignore
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Claude 工作目录
+.claude/
+
+# 一次性脚本与文档不进运行镜像（保持精简）
+scripts/
+docs/
+Images/
+数据样本/

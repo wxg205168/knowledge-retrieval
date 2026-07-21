@@ -1,0 +1,257 @@
+/* 浅色数字孪生 / 霓虹毛玻璃全局样式（管理页与旧组件兼容层） */
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: #eef2f7;
+  background-attachment: fixed;
+  color: #475569;
+}
+
+/* 旧 .glass-card 重定义为浅色霓虹卡 */
+.glass-card {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(8, 145, 178, 0.18);
+  box-shadow: 0 8px 32px rgba(15, 23, 42, 0.08);
+  border-radius: 14px;
+  transition: box-shadow 0.3s ease, border-color 0.3s ease;
+  color: #1e293b;
+}
+
+.glass-card:hover {
+  box-shadow: 0 8px 40px rgba(8, 145, 178, 0.12);
+  border-color: rgba(8, 145, 178, 0.35);
+}
+
+/* antd Card 内部背景透明化以承接 glass-card */
+.glass-card .ant-card-body,
+.glass-card .ant-card-head {
+  color: #1e293b;
+}
+
+.brand-gradient {
+  background: linear-gradient(90deg, #22d3ee 0%, #34d399 60%, #67e8f9 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.shimmer {
+  background: linear-gradient(90deg, #22d3ee 0%, #34d399 30%, #a5f3fc 50%, #34d399 70%, #22d3ee 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 4s linear infinite;
+}
+
+.tech-bg {
+  position: relative;
+  overflow: hidden;
+}
+
+.tech-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(34, 211, 238, 0.10), transparent 45%),
+    radial-gradient(circle at 88% 82%, rgba(52, 211, 153, 0.10), transparent 45%);
+  pointer-events: none;
+}
+
+.scroll-area {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(8, 145, 178, 0.3) transparent;
+}
+.scroll-area::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.scroll-area::-webkit-scrollbar-thumb {
+  background: rgba(8, 145, 178, 0.3);
+  border-radius: 3px;
+}
+
+/* ============ 科技动效工具类（深色霓虹） ============ */
+
+.glass-card-aurora {
+  position: relative;
+  overflow: hidden;
+  --accent: #22d3ee;
+}
+.glass-card-aurora::before {
+  content: '';
+  position: absolute;
+  top: -40px;
+  right: -40px;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--accent), transparent 70%);
+  opacity: 0.2;
+  filter: blur(24px);
+  animation: auroraShift 7s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+.glass-card-aurora::after {
+  content: '';
+  position: absolute;
+  bottom: -50px;
+  left: -30px;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(52, 211, 153, 0.5), transparent 70%);
+  opacity: 0.14;
+  filter: blur(28px);
+  animation: auroraShift 9s ease-in-out infinite reverse;
+  pointer-events: none;
+  z-index: 0;
+}
+.glass-card-aurora > * {
+  position: relative;
+  z-index: 1;
+}
+
+.rag-flow-line {
+  background: linear-gradient(90deg, transparent 0%, rgba(34, 211, 238, 0.2) 20%, #22d3ee 50%, rgba(34, 211, 238, 0.2) 80%, transparent 100%);
+  background-size: 200% 100%;
+  animation: flowMove 2.4s linear infinite;
+}
+
+.pulse-ring {
+  position: relative;
+}
+.pulse-ring::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 0 var(--ring, rgba(34, 211, 238, 0.55));
+  animation: pulseRing 1.8s ease-out infinite;
+  pointer-events: none;
+}
+
+.float-y {
+  animation: floatY 4s ease-in-out infinite;
+}
+
+/* antd Steps 当前步骤图标发光 */
+.ant-steps-item-process .ant-steps-item-icon {
+  box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.5);
+  animation: stepPulse 1.8s ease-out infinite;
+}
+
+/* 菜单选中项发光指示条 */
+.ant-menu-item-selected {
+  position: relative;
+}
+.ant-menu-item-selected::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 60%;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, #22d3ee, #34d399);
+  box-shadow: 0 0 8px rgba(34, 211, 238, 0.6);
+  z-index: 1;
+}
+
+/* antd 浅色适配：统一文字色 */
+.ant-typography,
+.ant-card-head-title {
+  color: #1e293b !important;
+}
+
+/* ============ RAG 文件上传区：专业状态着色 ============ */
+/* 常规：极浅灰蓝底 + 中性虚线，图标/主文字深炭灰，说明弱灰 */
+.ant-upload-drag {
+  background: #f8fafc;
+  border: 1.5px dashed #d9d9d9;
+  border-radius: 12px;
+  transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+}
+.ant-upload-drag .ant-upload-text {
+  color: #262626;
+  font-weight: 600;
+}
+.ant-upload-drag .ant-upload-hint {
+  color: #8c8c8c;
+}
+.ant-upload-drag .ant-upload-drag-icon .anticon {
+  color: #434343;
+  transition: color 0.25s ease, filter 0.25s ease;
+}
+.ant-upload-drag:hover {
+  border-color: #1677ff;
+  background: #f0f8ff;
+}
+/* 拖拽悬停：品牌蓝高亮 + 浅蓝吸附层 + 图标/主文字联动主色 */
+.ant-upload-drag.ant-upload-drag-hover {
+  border-color: #1677ff;
+  border-width: 2px;
+  background: #e6f7ff;
+  box-shadow: 0 0 0 4px rgba(22, 119, 255, 0.1);
+}
+.ant-upload-drag.ant-upload-drag-hover .ant-upload-drag-icon .anticon,
+.ant-upload-drag.ant-upload-drag-hover .ant-upload-text {
+  color: #1677ff;
+}
+.ant-upload-drag.ant-upload-drag-hover .ant-upload-drag-icon .anticon {
+  filter: drop-shadow(0 6px 14px rgba(22, 119, 255, 0.35));
+}
+/* 解析/向量化进行中：进度条激活态用青蓝渐变 */
+.ant-progress-status-active .ant-progress-bg::before {
+  background: linear-gradient(90deg, #13c2c2, #1677ff) !important;
+}
+
+/* ============ keyframes ============ */
+@keyframes flowMove {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+@keyframes pulseRing {
+  0% { box-shadow: 0 0 0 0 var(--ring, rgba(34, 211, 238, 0.55)); opacity: 0.9; }
+  70% { box-shadow: 0 0 0 14px var(--ring, rgba(34, 211, 238, 0)); opacity: 0; }
+  100% { box-shadow: 0 0 0 0 var(--ring, rgba(34, 211, 238, 0)); opacity: 0; }
+}
+@keyframes auroraShift {
+  0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.2; }
+  50% { transform: translate(-10px, 8px) scale(1.12); opacity: 0.3; }
+}
+@keyframes floatY {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+@keyframes stepPulse {
+  0% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.5); }
+  70% { box-shadow: 0 0 0 10px rgba(34, 211, 238, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-card-aurora::before,
+  .glass-card-aurora::after,
+  .rag-flow-line,
+  .pulse-ring::after,
+  .shimmer,
+  .float-y,
+  .ant-steps-item-process .ant-steps-item-icon {
+    animation: none !important;
+  }
+}

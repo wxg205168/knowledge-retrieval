@@ -1,0 +1,176 @@
+{
+  "DEBUG": true,
+  "TESTING": true,
+  "lang": "zh_CN",
+  "swagger-enabled": true,
+  "redis": {
+    "host": "kb-redis",
+    "port": 6379,
+    "db": 0,
+    "expire_sec": 604800
+  },
+  "es": {
+    "hosts": ["http://kb-es:9200"],
+    "username": "",
+    "password": "",
+    "api_key": "",
+    "verify_certs": false
+  },
+  "_postgres_note": "Phase 4:结构化知识(TESTCASE/API/MAPPING/QA)精确匹配后端。enabled=false→PG 不可用,四类回退 ES chunk(降级,接口仍通)。自由文本列级 obf 编码(不在 PG 做全文);自由文本全文模糊走 ES obf_analyzer。",
+  "postgres": {
+    "enabled": true,
+    "host": "kb-postgres",
+    "port": 5432,
+    "user": "kb",
+    "password": "kb",
+    "database": "kb",
+    "min_conn": 2,
+    "max_conn": 10
+  },
+  "_reranker_note": "Phase 5:cross-encoder rerank(查询时编码,不落库)。url 留空→RerankService.enabled()=False,recall_by_es 降级纯 BM25(接口仍通)。RerankService 读取 model 字段并下发到 Reranker 请求体。请填入你自己的 rerank 推理服务地址与 key。",
+  "reranker": {
+    "url": "",
+    "api_key": "",
+    "model": "qwen3-rerank",
+    "timeout": 5.0,
+    "max_retries": 2
+  },
+  "obf": {
+    "_comment": "vocab_path 为空→混淆休眠(明文)，服务可正常启动。启用需先跑 python -m rag.obf.selfcheck 校准 ik_version/ik_probe_tokens 回填，再设 vocab_path=/app/pkg/obf/vocab.bin",
+    "vocab_path": "",
+    "ik_version": "8.18.0",
+    "ik_probe_tokens": [],
+    "analyzer": "ik_smart"
+  },
+  "raw_store": {
+    "enabled": true,
+    "endpoint": "http://kb-minio:9000",
+    "region": "us-east-1",
+    "access_key": "minioadmin",
+    "secret_key": "minioadmin",
+    "bucket": "kb-raw-files",
+    "seed": "",
+    "_comment": "原始文件归档（混淆保存）：HMAC-SHA256 流密码 XOR，seed 唯一解密凭据，丢失即历史归档不可解；生产请改随机并外部注入。seed 留空时服务仍可起，但归档读写需先注入随机 seed。"
+  },
+  "llm-model-text-default": "glm52",
+  "llm-model": {
+    "glm52": {
+      "model_name": "glm-5.2",
+      "base_url": "",
+      "api_key": "",
+      "temperature": 0.1,
+      "top_p": 0.5
+    }
+  },
+  "knowledge_add": {
+    "threads": 8,
+    "parallel_workers": 8
+  },
+  "agentic_rag": {
+    "_comment": "Agentic RAG 链路配置。planner=检索规划; rewriter=问题改写; orchestrator=闭环编排。llm_fallback=规则无信号时是否调LLM; cache_*控制规划缓存; max_retry=重试次数(共max_retry+1轮); sufficient_kept=LLM评估保留条数达标阈值; max_candidates=送入LLM评估前的预筛截断(替代reranker); default_strategy=/rag/recall默认策略(legacy|agentic_v2); trace_enabled/trace_ttl=链路trace写Redis开关与TTL",
+    "planner": {
+      "llm_fallback": true,
+      "cache_enabled": true,
+      "cache_ttl": 604800,
+      "exp_ttl": 604800,
+      "vector_topk": 10,
+      "keyword_topk": 20,
+      "hybrid_vector_topk": 20,
+      "hybrid_keyword_topk": 15
+    },
+    "knowledge_type": {
+      "_comment": "知识类型路由分类器(Phase1)。llm_fallback=规则无信号时是否调LLM; cache复用planner的rag:plan:缓存; default_types=无信号且LLM不可用时回退",
+      "llm_fallback": true,
+      "default_types": ["QA", "RULE"]
+    },
+    "rewriter": {
+      "enabled": true,
+      "num_alternatives": 3
+    },
+    "rule": {
+      "_comment": "RULE 专用链路(Phase3)。recall_top_k=条款号直达/BM25 召回条数上限;入库侧无需配置(knowledge_type 由 API 传入)",
+      "recall_top_k": 20
+    },
+    "structured": {
+      "_comment": "Phase 4:四类结构化知识(TESTCASE/API/MAPPING/QA)PG 召回条数上限。按类型独立:testcase 小表放宽(300 覆盖单域全表),api/mapping/qa 100。recall_top_k=无 per-type 时的 fallback。list_top_k=列举型意图短路(返回/列出/全部...用例/接口)的全表上限,绕过 term 评分取整表。testcase_llm_header_map_enabled:TESTCASE 入库 LLM 表头列映射",
+      "recall_top_k": 60,
+      "testcase_top_k": 300,
+      "api_top_k": 100,
+      "mapping_top_k": 100,
+      "qa_top_k": 100,
+      "list_top_k": 5000,
+      "testcase_llm_header_map_enabled": true
+    },
+    "api": {
+      "_comment": "Phase B:API 叙述层级 PageIndex。narrative_expand_enabled=recall_interface narrative 兜底按 parent_id 拉同章兄弟 section 补上下文(零 LLM,opt-in);依赖 backfill_api_narrative_tree 回填的 node_id/parent_id 字段",
+      "narrative_expand_enabled": true
+    },
+    "kg": {
+      "_comment": "Phase 9a:KG-lite 知识增强图谱(零 LLM)。enabled=整体开关(入库建图+检索图扩展);result_enabled=图扩展项是否进最终答案(边精度不达标时置 false 旁路);expand_hops=图遍历跳数;expand_top_k=补入邻居上限;recognition_enabled=查询期实体识别开关",
+      "enabled": true,
+      "result_enabled": true,
+      "expand_hops": 2,
+      "expand_top_k": 10,
+      "recognition_enabled": true,
+      "business": {
+        "_comment": "Phase 9b:业务知识图谱(入库期 LLM 抽取业务实体+关系,检索期 KG-first 前置召回)。仅 RULE,全域覆盖。enabled=总开关;extract_enabled=入库期 LLM 抽取;recall_first_enabled=检索前置相位(RULE+TESTCASE+API);recall_top_k=KG-first 拉取上限;expand_hops=业务图遍历跳数;link_testcase_enabled=入库期 LLM 给用例打业务标签建 BUSINESS-[:tests]->TESTCASE 边;link_interface_enabled=入库期 LLM 给报文挑业务建 BUSINESS-[:uses]->INTERFACE_MSG 边;model_config_key=抽取用模型(指向 $.llm-model 段名)",
+        "enabled": true,
+        "extract_enabled": true,
+        "recall_first_enabled": true,
+        "recall_top_k": 20,
+        "expand_hops": 2,
+        "link_testcase_enabled": true,
+        "link_interface_enabled": true,
+        "model_config_key": "llm-model-text-default"
+      }
+    },
+    "loop": {
+      "_comment": "Phase 6:Loop Engineer(检索反馈闭环=Self-Optimizing Agentic RAG)。enabled=false→退化为单轮(等价 max_retry=0,即时回退)。max_iterations=闭环上限;max_llm_calls=LLM调用预算上限(每轮≈2次:评估+优化)。evaluator.thresholds=各知识类型充分性阈值(score≥阈值→sufficient)。optimizer=类型化改写(TESTCASE must_terms收紧/RULE chapter_expand/API msg_type+错误码;QA/MAPPING 不进多轮)",
+      "enabled": true,
+      "max_iterations": 3,
+      "max_llm_calls": 6,
+      "evaluator": {
+        "enabled": true,
+        "thresholds": {
+          "TESTCASE": 85,
+          "RULE": 80,
+          "API": 85,
+          "MAPPING": 75,
+          "QA": 90
+        }
+      },
+      "optimizer": {
+        "enabled": true
+      }
+    },
+    "orchestrator": {
+      "max_retry": 1,
+      "sufficient_kept": 3,
+      "max_candidates": 80,
+      "smoothing_threshold": 3,
+      "default_strategy": "legacy",
+      "trace_enabled": true,
+      "trace_ttl": 86400,
+      "rerank_enabled": true
+    }
+  },
+  "answer": {
+    "_comment": "智能问答（RAG Generation）：消费 Agentic 闭环 kept → 流式生成带引用回答。enabled=LLM不可用时整体关闭; max_context_chunks=送入LLM的证据条数上限; faithfulness_audit=纯规则忠实度审计开关; generation_temperature=生成温度; stream_ttl=answer:stream Redis列表TTL秒",
+    "enabled": true,
+    "max_context_chunks": 16,
+    "faithfulness_audit": true,
+    "generation_temperature": 0.3,
+    "stream_ttl": 1800
+  },
+  "logger": {
+    "level": "INFO",
+    "default-logger-fmt": "[%(name)s][%(levelname)s]%(asctime)s:%(message)s",
+    "log-dir": "/tmp/memfs/log",
+    "logger-levels": {
+      "kombu.pidbox": "WARN",
+      "pymongo": "WARN",
+      "pymongo.topology": "WARN",
+      "urllib3.connectionpool": "WARN"
+    }
+  }
+}

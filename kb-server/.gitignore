@@ -1,0 +1,47 @@
+# ===== 密钥 / 环境配置（切勿提交）=====
+# 真实配置含外接服务 API key，本地用 config-dev.json，仓库只保留脱敏的 config-dev.example.json
+conf/config-dev.json
+conf/config-*.json
+!conf/config-dev.example.json
+
+.env
+.env.*
+!.env.example
+
+# obf 码表（首次启用混淆时由模块生成，非源码）
+pkg/obf/vocab.bin
+
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ===== 日志 / 运行时产物 =====
+*.log
+logs/
+/tmp/
+
+# ===== Docker 持久化数据（本地 compose 调试时产生）=====
+# docker compose 卷名以 kb_ 开头，一般不在仓库目录；若 bind mount 到本地目录则忽略
+*.data/
+
+# ===== 编辑器 / 系统 =====
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# ===== Claude 工作目录 =====
+.claude/

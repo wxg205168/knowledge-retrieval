@@ -1,0 +1,59 @@
+server {
+    listen       80;
+    server_name  _;
+
+    root   /usr/share/nginx/html;
+    index  index.html;
+
+    # Docker 内置 DNS（容器内 127.0.0.11），用于请求时解析 $backend 主机名。
+    # 这样后端晚于 nginx 起或地址变动时，nginx 不会被 "host not found" 卡死。
+    resolver 127.0.0.11 valid=10s ipv6=off;
+
+    # $backend = envsubst 注入的后端地址（运行时 BACKEND 环境变量，默认 kb-server:10090）。
+    # 用 set 而非直填 proxy_pass，是为了让 proxy_pass 走变量 → 请求时经 resolver 解析，
+    # 后端晚于 nginx 起或地址变动时不阻断启动。
+    set $backend "${BACKEND}";
+
+    # gzip
+    gzip on;
+    gzip_types text/plain text/css application/json application/javascript application/xml image/svg+xml;
+    gzip_min_length 1024;
+
+    # SPA 静态资源：带 hash 的直接长缓存
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+
+    # $backend 由 envsubst 注入（运行时 BACKEND 环境变量）。
+    # proxy_pass 用变量 → 请求时经 resolver 解析，不阻断 nginx 启动。
+    # proxy_pass 不带路径 → 原样转发 /api/... 到后端。
+    location /api/ {
+        proxy_pass http://$backend;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # SSE 智能问答流式：关缓冲、长超时
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_read_timeout 1800s;
+        proxy_send_timeout 1800s;
+        chunked_transfer_encoding on;
+    }
+
+    # Swagger 反代（可选）
+    location /swagger {
+        proxy_pass http://$backend;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+    }
+
+    # SPA fallback：所有未命中静态文件的路径回 index.html（react-router）
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

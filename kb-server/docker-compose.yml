@@ -1,0 +1,87 @@
+services:
+  kb-minio:
+    image: minio/minio:RELEASE.2024-09-13T20-26-02Z
+    environment:
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin
+    volumes:
+      - kb_minio_data:/minio_data
+    command: minio server /minio_data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  kb-es:
+    image: kb-server-kb-es:latest
+    build:
+      context: docker/elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    volumes:
+      - kb_es_data:/usr/share/elasticsearch/data
+    ports:
+      - "9200:9200"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9200"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  kb-redis:
+    image: redis:7
+    volumes:
+      - kb_redis_data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # Phase 4:结构化知识(TESTCASE/API/MAPPING/QA)精确匹配后端。
+  kb-postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: kb
+      POSTGRES_PASSWORD: kb
+      POSTGRES_DB: kb
+    volumes:
+      - kb_postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "kb"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  kb-server:
+    image: kb-server-kb-server:latest
+    build: .
+    env_file: .env
+    environment:
+      - PYTHONPATH=/app/src
+    volumes:
+      - ./pkg:/app/pkg
+      - ./conf:/app/conf
+      - ./src:/app/src
+    ports:
+      - "10090:10090"
+    depends_on:
+      kb-es:
+        condition: service_healthy
+      kb-redis:
+        condition: service_healthy
+      kb-postgres:
+        condition: service_healthy
+
+volumes:
+  kb_minio_data:
+  kb_es_data:
+  kb_redis_data:
+  kb_postgres_data:
